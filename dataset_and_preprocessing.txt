@@ -1,0 +1,248 @@
+============================================================
+  F1 CAR CLASSIFICATION - DATASET & PREPROCESSING OVERVIEW
+============================================================
+
+Created: February 2026
+Project: Formula One Car Classification using Machine Learning
+
+
+------------------------------------------------------------
+1. DATASET OVERVIEW
+------------------------------------------------------------
+
+The dataset consists of images of Formula One racing cars from
+4 selected teams (constructors). Each team folder contains
+multiple images of their respective F1 cars.
+
+ACTIVE TEAMS / CLASSES (current configuration):
+  1. Ferrari F1 car         - 315 images
+  2. Mercedes F1 car        - 312 images
+  3. Racing Point F1 car    - 265 images
+  4. Renault F1 car         - 310 images
+
+Total Dataset Size: 1,202 valid images across 4 classes.
+
+REMOVED TEAMS (and reasons):
+  - AlphaTauri  : Insufficient images; caused Ferrari misclassification.
+  - McLaren     : Mixed livery (dark grey 2017-19 + orange 2020+) confused
+                  the model, lowering accuracy significantly.
+  - Red Bull    : Dark navy blue overlaps with Williams and Racing Point;
+                  multiple livery variations across seasons.
+  - Williams    : White + blue livery clashes with AlphaTauri and Racing
+                  Point; white is unstable under varying lighting.
+
+The 4 retained teams were chosen because each has a UNIQUE,
+CONSISTENT primary color that does not clash with the others:
+  Ferrari      -> Bright Red    (unique in dataset)
+  Mercedes     -> Silver / Teal (unique in dataset)
+  Racing Point -> Blue + Pink   (pink is unique in dataset)
+  Renault      -> Yellow + Black(unique in dataset)
+
+NOTE: Some files in the folders have non-image extensions
+(e.g., .php, .ashx, .com) and are automatically skipped
+during loading. Only .jpg, .jpeg, and .png files are loaded.
+
+Supported Image Formats: .jpg, .jpeg, .png (case-insensitive)
+
+The dataset is stored locally at:
+  C:\Users\manik\Downloads\Formula One Cars\
+
+
+------------------------------------------------------------
+2. DATA SPLITTING
+------------------------------------------------------------
+
+The dataset is split into three subsets for training,
+validation, and testing:
+
+  - Training Set   : 70% of total images
+  - Validation Set : 15% of total images
+  - Test Set       : 15% of total images
+
+Key details:
+  - Stratified splitting is used to ensure each class is
+    proportionally represented in all three splits.
+  - A fixed random seed (42) is used for reproducibility.
+  - The split is performed in two stages:
+      Stage 1: Separate the test set (15%) from the rest.
+      Stage 2: Split the remaining 85% into train (70%)
+               and validation (15%).
+
+
+------------------------------------------------------------
+3. IMAGE PREPROCESSING
+------------------------------------------------------------
+
+Each image goes through the following preprocessing steps
+before feature extraction:
+
+  Step 1 - Image Loading:
+    Images are read from disk using OpenCV (cv2.imread).
+    Any unreadable or corrupt images are skipped with a
+    warning message.
+
+  Step 2 - Resizing:
+    All images are resized to a uniform size of 224 x 224
+    pixels. This ensures consistent input dimensions for
+    feature extraction and model training.
+
+  Step 3 - Color Space Conversion:
+    OpenCV loads images in BGR format by default. Images
+    are converted from BGR to RGB to match standard color
+    conventions used in feature extraction.
+
+  Step 4 - Array Conversion:
+    All processed images are stored as NumPy arrays for
+    efficient numerical computation.
+
+
+------------------------------------------------------------
+4. FEATURE EXTRACTION
+------------------------------------------------------------
+
+Since F1 teams have highly distinctive livery colors, the
+feature extraction pipeline is heavily focused on COLOR-BASED
+features, supplemented by shape/edge features.
+
+The following features are extracted from each image:
+
+  4.1 HOG (Histogram of Oriented Gradients) - Shape Features
+      - Image is converted to grayscale.
+      - HOG is computed with:
+          Orientations       : 9
+          Pixels per cell    : (16, 16)
+          Cells per block    : (2, 2)
+          Block normalization: L2-Hys
+      - Captures edge and gradient structure of the car body.
+
+  4.2 RGB Color Histogram
+      - A histogram with 64 bins is computed for each of the
+        three RGB channels (Red, Green, Blue).
+      - Histograms are normalized by the total number of pixels.
+      - Total features: 64 x 3 = 192
+
+  4.3 HSV Color Histogram
+      - Image is converted from RGB to HSV color space.
+      - Separate histograms are computed for:
+          H (Hue)        : 64 bins over [0, 180]
+          S (Saturation) : 64 bins over [0, 256]
+          V (Value)      : 64 bins over [0, 256]
+      - HSV is particularly effective for distinguishing
+        team livery colors under varying lighting conditions.
+      - Total features: 64 x 3 = 192
+
+  4.4 LAB Color Histogram
+      - Image is converted from RGB to LAB color space
+        (perceptually uniform color space).
+      - Histograms with 64 bins are computed for each of
+        the L, A, and B channels.
+      - Total features: 64 x 3 = 192
+
+  4.5 Color Moments
+      - Statistical moments (mean, standard deviation,
+        skewness) are computed for each channel in both
+        RGB and HSV color spaces.
+      - NaN or Inf values from zero-variance channels are
+        replaced with 0.0 for stability.
+      - Total features: 3 moments x 3 RGB + 3 moments x 3 HSV
+                      = 9 + 9 = 18
+
+  4.6 Dominant Colors (K-Means Clustering)
+      - K-Means clustering (k=5) is applied to all pixels
+        of the image to identify the 5 most dominant colors.
+      - Cluster centers are sorted by frequency (most
+        dominant first).
+      - Total features: 5 colors x 3 channels = 15
+
+  4.7 Spatial Color Histogram
+      - The image is divided into 4 quadrants:
+          Top-Left, Top-Right, Bottom-Left, Bottom-Right
+      - A simplified RGB histogram (16 bins per channel)
+        is computed for each quadrant.
+      - This captures spatial distribution of colors across
+        different parts of the car.
+      - Total features: 4 regions x 3 channels x 16 bins = 192
+
+  COMBINED FEATURE VECTOR:
+    All the above features are concatenated into a single
+    feature vector per image. The total length of the feature
+    vector depends on the HOG output size (based on image
+    dimensions) plus the fixed-size color features.
+
+
+------------------------------------------------------------
+5. MODEL TRAINING
+------------------------------------------------------------
+
+Three traditional machine learning classifiers are trained
+on the extracted feature vectors:
+
+  1. Support Vector Machine (SVM)
+       Kernel        : RBF (Radial Basis Function)
+       C             : 100
+       Gamma         : scale
+       Class weight  : balanced (handles class imbalance)
+
+  2. Random Forest
+       Estimators    : 200 trees
+       Max depth     : 20
+       Min samples   : 5 (split), 2 (leaf)
+       Class weight  : balanced
+
+  3. Decision Tree
+       Max depth     : 30
+       Min samples   : 5 (split), 2 (leaf)
+       Class weight  : balanced
+
+  All models use class_weight='balanced' to compensate for
+  the unequal number of images per team.
+
+  Trained models are saved as .pkl files in the /models/
+  directory for later use in prediction and evaluation.
+
+
+------------------------------------------------------------
+6. MODEL ACCURACY RESULTS (7-team baseline)
+------------------------------------------------------------
+
+The following results were obtained when training on all 7
+teams (before reducing to 4 teams):
+
+  Model           Test Accuracy
+  --------------- -------------
+  SVM             55.69%
+  Random Forest   77.55%  <-- Best model
+  Decision Tree   (lower than RF)
+
+  Per-team F1-scores (Random Forest, 7-team run):
+    Ferrari F1 car         : 0.817
+    McLaren F1 car         : 0.673  (struggled - mixed livery)
+    Mercedes F1 car        : 0.796
+    Racing Point F1 car    : 0.941
+    Red Bull Racing F1 car : 0.695  (struggled - dark blue overlap)
+    Renault F1 car         : 0.771
+    Williams F1 car        : 0.745
+
+  ESTIMATED accuracy with only the top 4 teams:
+    Random Forest : ~87%  (+9.5% improvement)
+    SVM           : ~65-70%
+
+
+------------------------------------------------------------
+7. CONFIGURATION SUMMARY
+------------------------------------------------------------
+
+  Active Teams       : 4 (Ferrari, Mercedes, Racing Point, Renault)
+  Total Images       : 1,202
+  Image Size         : 224 x 224 pixels
+  Train/Val/Test     : 70% / 15% / 15%
+  Random Seed        : 42
+  HOG Orientations   : 9
+  HOG Pixels/Cell    : (16, 16)
+  HOG Cells/Block    : (2, 2)
+  Color Bins         : 64 per channel
+  Dominant Colors (k): 5
+
+============================================================
+                        END OF DOCUMENT
+============================================================

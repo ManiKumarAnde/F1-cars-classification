@@ -1,0 +1,36 @@
+F1 CAR CLASSIFICATION - EVALUATION SUMMARY
+============================================================
+
+SVM Test Accuracy: 75.40%
+
+SVM Classification Report:
+                     precision    recall  f1-score   support
+
+     Ferrari F1 car      0.803     0.907     0.852        54
+    Mercedes F1 car      0.700     0.745     0.722        47
+Racing Point F1 car      0.721     0.775     0.747        40
+     Renault F1 car      0.788     0.565     0.658        46
+
+           accuracy                          0.754       187
+          macro avg      0.753     0.748     0.745       187
+       weighted avg      0.756     0.754     0.749       187
+
+============================================================
+
+Random Forest Test Accuracy: 89.30%
+
+Random Forest Classification Report:
+                     precision    recall  f1-score   support
+
+     Ferrari F1 car      0.855     0.981     0.914        54
+    Mercedes F1 car      0.875     0.894     0.884        47
+Racing Point F1 car      0.925     0.925     0.925        40
+     Renault F1 car      0.946     0.761     0.843        46
+
+           accuracy                          0.893       187
+          macro avg      0.900     0.890     0.892       187
+       weighted avg      0.897     0.893     0.891       187
+
+============================================================
+
+Best performing model: Random Forest

@@ -1,0 +1,42 @@
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+
+# Virtual environments
+venv/
+env/
+.env/
+.venv/
+
+# Jupyter Notebooks
+.ipynb_checkpoints/
+
+# Large model files (too big for GitHub without Git LFS)
+models/svm_model.pkl
+models/random_forest_model.pkl
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Temporary / test files
+test1
+test2.avif
+*.avif
+
+# Raw dataset images (large — store externally or use Git LFS)
+# Uncomment the lines below if you want to exclude the image folders:
+# Ferrari F1 car/
+# Mercedes F1 car/
+# Racing Point F1 car/
+# Renault F1 car/
